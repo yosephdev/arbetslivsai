@@ -182,9 +182,10 @@ EXAMPLE_CSV_DF = pd.DataFrame({
     "medelsjukperiod_dagar":[18, 12, 14, 22, 20, 8, 10, 16],
 })
 
+_APP_DIR = os.path.dirname(os.path.abspath(__file__))
 EXAMPLE_TXT = open(
-    __file__.replace("app.py", "risk_reports.txt"), encoding="utf-8"
-).read() if True else ""
+    os.path.join(_APP_DIR, "risk_reports.txt"), encoding="utf-8"
+).read()
 
 # ══════════════════════════════════════════════════════════════════════════════
 # SESSION STATE
@@ -356,9 +357,9 @@ Ny fråga: {question}"""
 # ══════════════════════════════════════════════════════════════════════════════
 with st.sidebar:
     # Logo image in sidebar
-    _logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arbetslivAI.png")
+    _logo = os.path.join(_APP_DIR, "arbetslivAI.png")
     if os.path.exists(_logo):
-        st.image(_logo, width='stretch')
+        st.image(_logo, use_container_width=True)
     else:
         st.markdown("## 🛡️ ArbetslivAI")
     st.markdown("---")
@@ -407,10 +408,9 @@ with st.sidebar:
 # ══════════════════════════════════════════════════════════════════════════════
 # HERO IMAGE
 # ══════════════════════════════════════════════════════════════════════════════
-import os as _os
-_hero = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "arbetslivAI.png")
-if _os.path.exists(_hero):
-    st.image(_hero, width='stretch')
+_hero = os.path.join(_APP_DIR, "arbetslivAI.png")
+if os.path.exists(_hero):
+    st.image(_hero, use_container_width=True)
 else:
     # Fallback text hero if image is missing
     st.markdown("""
@@ -696,7 +696,7 @@ with tab_safety:
         st.session_state.use_example_txt = False
     elif st.session_state.use_example_txt:
         try:
-            with open(__file__.replace("app.py", "risk_reports.txt"), encoding="utf-8") as f:
+            with open(os.path.join(_APP_DIR, "risk_reports.txt"), encoding="utf-8") as f:
                 raw_txt = f.read()
         except Exception:
             raw_txt = EXAMPLE_TXT
