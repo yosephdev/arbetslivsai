@@ -13,6 +13,18 @@ try:
 except ImportError:
     OLLAMA_AVAILABLE = False
 
+try:
+    from openai import OpenAI as _OpenAI
+    OPENAI_AVAILABLE = True
+except ImportError:
+    OPENAI_AVAILABLE = False
+
+try:
+    import anthropic as _anthropic
+    ANTHROPIC_AVAILABLE = True
+except ImportError:
+    ANTHROPIC_AVAILABLE = False
+
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE CONFIG
 # ══════════════════════════════════════════════════════════════════════════════
@@ -199,6 +211,11 @@ _defaults = {
     "use_example_txt": False,
     "sick_df": None,
     "risk_obs": None,
+    "ai_backend": "Ollama (lokal)",
+    "openai_key": "",
+    "anthropic_key": "",
+    "openai_model": "gpt-4o-mini",
+    "claude_model": "claude-haiku-4-5-20251001",
 }
 for k, v in _defaults.items():
     if k not in st.session_state:
@@ -243,6 +260,60 @@ def ask_ollama(prompt: str) -> str:
             f"⚠️ Fel: {exc}\n\n"
             "Kontrollera att Ollama körs (`ollama serve`) och att modellen är nedladdad."
         )
+
+
+def ask_openai(prompt: str) -> str:
+    key = st.session_state.openai_key or st.secrets.get("OPENAI_API_KEY", "")
+    if not key:
+        return "⚠️ Ingen OpenAI API-nyckel angiven. Ange den i sidopanelen."
+    if not OPENAI_AVAILABLE:
+        return "⚠️ openai-paketet saknas. Kontrollera requirements.txt."
+    try:
+        client = _OpenAI(api_key=key)
+        resp = client.chat.completions.create(
+            model=st.session_state.openai_model,
+            messages=[
+                {"role": "system", "content": "Du är en expert på svensk arbetsmiljö. Svara alltid på svenska."},
+                {"role": "user", "content": prompt},
+            ],
+            max_tokens=700,
+            temperature=0.2,
+        )
+        text = resp.choices[0].message.content.strip()
+        return text if len(text) > 10 else "⚠️ Tomt svar från OpenAI. Försök igen."
+    except Exception as exc:
+        return f"⚠️ OpenAI-fel: {exc}"
+
+
+def ask_anthropic(prompt: str) -> str:
+    key = st.session_state.anthropic_key or st.secrets.get("ANTHROPIC_API_KEY", "")
+    if not key:
+        return "⚠️ Ingen Anthropic API-nyckel angiven. Ange den i sidopanelen."
+    if not ANTHROPIC_AVAILABLE:
+        return "⚠️ anthropic-paketet saknas. Kontrollera requirements.txt."
+    try:
+        client = _anthropic.Anthropic(api_key=key)
+        resp = client.messages.create(
+            model=st.session_state.claude_model,
+            max_tokens=700,
+            system="Du är en expert på svensk arbetsmiljö. Svara alltid på svenska.",
+            messages=[{"role": "user", "content": prompt}],
+        )
+        text = resp.content[0].text.strip()
+        return text if len(text) > 10 else "⚠️ Tomt svar från Claude. Försök igen."
+    except Exception as exc:
+        return f"⚠️ Anthropic-fel: {exc}"
+
+
+def ask_ai(prompt: str) -> str:
+    """Dispatcher — routes to whichever backend the user has selected."""
+    backend = st.session_state.get("ai_backend", "Ollama (lokal)")
+    if backend == "OpenAI":
+        return ask_openai(prompt)
+    elif backend == "Anthropic Claude":
+        return ask_anthropic(prompt)
+    else:
+        return ask_ollama(prompt)
 
 
 def parse_risk_txt(text: str) -> pd.DataFrame:
@@ -356,7 +427,7 @@ Ny fråga: {question}"""
 # SIDEBAR
 # ══════════════════════════════════════════════════════════════════════════════
 with st.sidebar:
-    # Logo image in sidebar
+    # Logo
     _logo = os.path.join(_APP_DIR, "arbetslivAI.png")
     if os.path.exists(_logo):
         st.image(_logo, use_container_width=True)
@@ -364,37 +435,112 @@ with st.sidebar:
         st.markdown("## 🛡️ ArbetslivAI")
     st.markdown("---")
 
-    # Status pill — inline styles guarantee visibility over the sidebar wildcard
-    if ollama_ok:
-        st.markdown(
-            '<div style="background:#d1fae5;color:#065f46;border-radius:20px;'
-            'padding:6px 16px;font-size:0.82rem;font-weight:700;text-align:center;'
-            'border:2px solid #6ee7b7;">Ollama aktiv</div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            '<div style="background:#fde8e8;color:#c81e1e;border-radius:20px;'
-            'padding:6px 16px;font-size:0.82rem;font-weight:700;text-align:center;'
-            'border:2px solid #fca5a5;">● Ollama offline</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            "<div style='color:#94a3b8;font-size:0.78rem;margin-top:0.5rem;line-height:1.6'>"
-            "Starta: <code>ollama serve</code><br>"
-            "Ladda ner modell:<br>"
-            "<code style='font-size:0.7rem'>ollama pull jobautomation/<br>OpenEuroLLM-Swedish</code>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
-
-    st.markdown("---")
+    # ── Backend selector ──────────────────────────────────────────────────
     st.markdown(
-        f"<div style='color:#64748b;font-size:0.72rem;font-weight:700;text-transform:uppercase;"
-        f"letter-spacing:0.6px;margin-bottom:4px'>Modell</div>"
-        f"<div style='color:#94a3b8;font-size:0.73rem;word-break:break-all'>{MODEL}</div>",
+        "<div style='color:#94a3b8;font-size:0.72rem;font-weight:700;text-transform:uppercase;"
+        "letter-spacing:0.6px;margin-bottom:6px'>AI-motor</div>",
         unsafe_allow_html=True,
     )
+    backend = st.selectbox(
+        "Välj AI-motor",
+        ["Ollama (lokal)", "OpenAI", "Anthropic Claude"],
+        index=["Ollama (lokal)", "OpenAI", "Anthropic Claude"].index(
+            st.session_state.ai_backend
+        ),
+        label_visibility="collapsed",
+    )
+    st.session_state.ai_backend = backend
+
+    # ── Per-backend config ────────────────────────────────────────────────
+    if backend == "Ollama (lokal)":
+        if ollama_ok:
+            st.markdown(
+                '<div style="background:#d1fae5;color:#065f46;border-radius:10px;'
+                'padding:6px 12px;font-size:0.80rem;font-weight:700;margin-top:6px;'
+                'border:2px solid #6ee7b7;">● Ollama aktiv</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                f"<div style='color:#94a3b8;font-size:0.72rem;margin-top:4px'>{MODEL}</div>",
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                '<div style="background:#fde8e8;color:#c81e1e;border-radius:10px;'
+                'padding:6px 12px;font-size:0.80rem;font-weight:700;margin-top:6px;'
+                'border:2px solid #fca5a5;">● Ollama offline</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                "<div style='color:#94a3b8;font-size:0.76rem;margin-top:6px;line-height:1.7'>"
+                "Starta Ollama:<br>"
+                "<code style='background:#1e3a5f;padding:2px 6px;border-radius:4px'>"
+                "ollama serve</code><br><br>"
+                "Ladda ner modell:<br>"
+                "<code style='background:#1e3a5f;padding:2px 6px;border-radius:4px;"
+                "font-size:0.68rem'>ollama pull jobautomation/<br>OpenEuroLLM-Swedish</code>"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+
+    elif backend == "OpenAI":
+        st.markdown(
+            "<div style='color:#94a3b8;font-size:0.72rem;margin-top:6px;margin-bottom:2px'>API-nyckel</div>",
+            unsafe_allow_html=True,
+        )
+        oai_key = st.text_input(
+            "OpenAI API-nyckel",
+            value=st.session_state.openai_key or st.secrets.get("OPENAI_API_KEY", ""),
+            type="password",
+            placeholder="sk-...",
+            label_visibility="collapsed",
+        )
+        st.session_state.openai_key = oai_key
+        oai_model = st.selectbox(
+            "Modell",
+            ["gpt-4o-mini", "gpt-4o", "gpt-4-turbo", "gpt-3.5-turbo"],
+            index=["gpt-4o-mini", "gpt-4o", "gpt-4-turbo", "gpt-3.5-turbo"].index(
+                st.session_state.openai_model
+            ),
+        )
+        st.session_state.openai_model = oai_model
+        if oai_key:
+            st.markdown(
+                '<div style="background:#d1fae5;color:#065f46;border-radius:10px;'
+                'padding:5px 12px;font-size:0.78rem;font-weight:700;margin-top:4px;'
+                'border:2px solid #6ee7b7;">● Nyckel inlagd</div>',
+                unsafe_allow_html=True,
+            )
+
+    elif backend == "Anthropic Claude":
+        st.markdown(
+            "<div style='color:#94a3b8;font-size:0.72rem;margin-top:6px;margin-bottom:2px'>API-nyckel</div>",
+            unsafe_allow_html=True,
+        )
+        ant_key = st.text_input(
+            "Anthropic API-nyckel",
+            value=st.session_state.anthropic_key or st.secrets.get("ANTHROPIC_API_KEY", ""),
+            type="password",
+            placeholder="sk-ant-...",
+            label_visibility="collapsed",
+        )
+        st.session_state.anthropic_key = ant_key
+        claude_model = st.selectbox(
+            "Modell",
+            ["claude-haiku-4-5-20251001", "claude-sonnet-4-6", "claude-opus-4-6"],
+            index=["claude-haiku-4-5-20251001", "claude-sonnet-4-6", "claude-opus-4-6"].index(
+                st.session_state.claude_model
+            ),
+        )
+        st.session_state.claude_model = claude_model
+        if ant_key:
+            st.markdown(
+                '<div style="background:#d1fae5;color:#065f46;border-radius:10px;'
+                'padding:5px 12px;font-size:0.78rem;font-weight:700;margin-top:4px;'
+                'border:2px solid #6ee7b7;">● Nyckel inlagd</div>',
+                unsafe_allow_html=True,
+            )
+
     st.markdown("---")
     st.markdown(
         "<div style='color:#475569;font-size:0.75rem;line-height:1.5'>"
@@ -658,7 +804,7 @@ with tab_sick:
         else:
             if st.button("🔍 Kör AI-analys", width='content', key="run_sick_ai"):
                 with st.spinner("Analyserar data med AI – kan ta 20–30 sekunder..."):
-                    result = ask_ollama(sjukskrivnings_prompt(df))
+                    result = ask_ai(sjukskrivnings_prompt(df))
                     st.session_state.analysis_cache[cache_key] = result
                     st.session_state.last_analysis = result
                     st.session_state.last_data_type = "sjukskrivning"
@@ -787,7 +933,7 @@ with tab_safety:
                     legend=dict(orientation="h", y=1.12),
                     margin=dict(t=20, b=10, l=0, r=0), height=340,
                 )
-                st.plotly_chart(fig_matrix, width='stretch')
+                st.plotly_chart(fig_matrix, use_container_width=True)
                 st.markdown("</div>", unsafe_allow_html=True)
 
             with ch2:
@@ -809,7 +955,7 @@ with tab_safety:
                     margin=dict(t=10, b=10, l=0, r=0), height=340,
                     showlegend=False,
                 )
-                st.plotly_chart(fig_cat, width='stretch')
+                st.plotly_chart(fig_cat, use_container_width=True)
                 st.markdown("</div>", unsafe_allow_html=True)
 
             # ── AI Analysis ───────────────────────────────────────────────
@@ -827,7 +973,7 @@ with tab_safety:
             else:
                 if st.button("🔍 Kör AI-analys", key="run_safety_ai"):
                     with st.spinner("Analyserar data med AI – kan ta 20–30 sekunder..."):
-                        result = ask_ollama(skyddsrond_prompt(obs_df))
+                        result = ask_ai(skyddsrond_prompt(obs_df))
                         st.session_state.analysis_cache[cache_key_txt] = result
                         st.session_state.last_analysis = result
                         st.session_state.last_data_type = "skyddsrond"
@@ -875,7 +1021,7 @@ with tab_chat:
                 st.write(user_q)
             with st.chat_message("assistant", avatar="🛡️"):
                 with st.spinner("Analyserar data med AI – kan ta 20–30 sekunder..."):
-                    answer = ask_ollama(
+                    answer = ask_ai(
                         chat_prompt(
                             st.session_state.chat_history,
                             st.session_state.last_analysis,
