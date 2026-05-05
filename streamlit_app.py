@@ -430,7 +430,7 @@ with st.sidebar:
     # Logo
     _logo = os.path.join(_APP_DIR, "arbetslivAI.png")
     if os.path.exists(_logo):
-        st.image(_logo, use_container_width=True)
+        st.image(_logo, width='stretch')
     else:
         st.markdown("## 🛡️ ArbetslivAI")
     st.markdown("---")
@@ -556,7 +556,7 @@ with st.sidebar:
 # ══════════════════════════════════════════════════════════════════════════════
 _hero = os.path.join(_APP_DIR, "arbetslivAI.png")
 if os.path.exists(_hero):
-    st.image(_hero, use_container_width=True)
+    st.image(_hero, width='stretch')
 else:
     # Fallback text hero if image is missing
     st.markdown("""
@@ -933,7 +933,7 @@ with tab_safety:
                     legend=dict(orientation="h", y=1.12),
                     margin=dict(t=20, b=10, l=0, r=0), height=340,
                 )
-                st.plotly_chart(fig_matrix, use_container_width=True)
+                st.plotly_chart(fig_matrix, width='stretch')
                 st.markdown("</div>", unsafe_allow_html=True)
 
             with ch2:
@@ -955,7 +955,7 @@ with tab_safety:
                     margin=dict(t=10, b=10, l=0, r=0), height=340,
                     showlegend=False,
                 )
-                st.plotly_chart(fig_cat, use_container_width=True)
+                st.plotly_chart(fig_cat, width='stretch')
                 st.markdown("</div>", unsafe_allow_html=True)
 
             # ── AI Analysis ───────────────────────────────────────────────
