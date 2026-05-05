@@ -410,7 +410,7 @@ with st.sidebar:
 import os as _os
 _hero = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "arbetslivAI.png")
 if _os.path.exists(_hero):
-    st.image(_hero, width='stretch)
+    st.image(_hero, width='stretch')
 else:
     # Fallback text hero if image is missing
     st.markdown("""
