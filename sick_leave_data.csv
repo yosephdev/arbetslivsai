@@ -1,0 +1,9 @@
+avdelning,antal_anstallda,sjukskrivningsgrad,trend,vanligaste_orsak,kostnad_tkr,medelsjukperiod_dagar
+Lager,45,22,4,Lyftskador,1980,18
+Kontor,120,5,-1,Utmattning,1200,12
+Produktion,80,15,2,Bullerrelaterad stress,2400,14
+Transport,30,28,6,Olyckor i trafik,1680,22
+Vård,65,12,-2,Psykisk påfrestning,1560,20
+IT,40,3,-1,Ergonomi,240,8
+Ekonomi,25,4,0,Stress,200,10
+Teknik,55,18,3,Olycksfall,1980,16

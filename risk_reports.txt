@@ -1,0 +1,104 @@
+=== SKYDDSROND Q1 2026 ===
+Datum: 2026-03-15
+Plats: Fabrik Östra, Göteborg
+Utförd av: Maria Lindqvist (Skyddsombud), Erik Johansson (Platschef)
+
+---OBSERVATION 1---
+Plats: Gångzon, Produktionshall A
+Beskrivning: Spillolja och golvfläckar i huvudgångzonen nära maskin 4. Inga avspärrningar.
+Risk: Halkrisk – risk för fallolycka med personskada.
+Kategori: Olycksfall
+Sannolikhet: 4
+Allvarlighet: 4
+Prioritet: HÖG
+Ansvarig: Produktionschef
+
+---OBSERVATION 2---
+Plats: Packstation 3, Lager
+Beskrivning: Medarbetare lyfter kartonger >20 kg utan lyftutrustning. Rutiner saknas.
+Risk: Belastningsskador, framför allt rygg och axlar.
+Kategori: Ergonomi
+Sannolikhet: 5
+Allvarlighet: 3
+Prioritet: HÖG
+Ansvarig: Lagerchef
+
+---OBSERVATION 3---
+Plats: Verkstad Östra
+Beskrivning: Kontinuerliga bullernivåer >85 dB uppmätta vid tre tillfällen. Hörselskydd används oregelbundet.
+Risk: Hörselskador vid långvarig exponering.
+Kategori: Buller
+Sannolikhet: 4
+Allvarlighet: 3
+Prioritet: HÖG
+Ansvarig: Verkstadschef
+
+---OBSERVATION 4---
+Plats: Kemikalierum, Plan 1
+Beskrivning: Ventilationen otillräcklig. Lukt av lösningsmedel märkbar. Säkerhetsdatablad ej synliga.
+Risk: Exponering för skadliga ångor. Brandrisk.
+Kategori: Kemikalie
+Sannolikhet: 3
+Allvarlighet: 5
+Prioritet: HÖG
+Ansvarig: Miljöansvarig
+
+---OBSERVATION 5---
+Plats: Trapphus B och D, Plan 2-4
+Beskrivning: Skyddsräcken lösa. Bultar saknas på tre punkter.
+Risk: Fallrisk med allvarlig personskada.
+Kategori: Olycksfall
+Sannolikhet: 2
+Allvarlighet: 5
+Prioritet: HÖG
+Ansvarig: Fastighetsansvarig
+
+---OBSERVATION 6---
+Plats: Kontorslandskap, Plan 3
+Beskrivning: Skärmar för lågt placerade, stolar utan höjdjustering. Flera medarbetare rapporterar nacksmärta.
+Risk: Belastningsskador, nackproblem och ryggbesvär.
+Kategori: Ergonomi
+Sannolikhet: 5
+Allvarlighet: 2
+Prioritet: MEDEL
+Ansvarig: HR-chef
+
+---OBSERVATION 7---
+Plats: Pausrum 2A och 3B
+Beskrivning: Brandvarnare saknar batteri. Senaste test odaterat.
+Risk: Försenat brandlarm vid brand.
+Kategori: Brand
+Sannolikhet: 2
+Allvarlighet: 5
+Prioritet: HÖG
+Ansvarig: Brandskyddsansvarig
+
+---OBSERVATION 8---
+Plats: Transportintag, Lastkajen
+Beskrivning: Dålig belysning vid lastkajen kvällstid. En medarbetare har halkat tidigare.
+Risk: Fallolycka, personskada.
+Kategori: Olycksfall
+Sannolikhet: 3
+Allvarlighet: 3
+Prioritet: MEDEL
+Ansvarig: Logistikchef
+
+---OBSERVATION 9---
+Plats: Hela organisationen
+Beskrivning: Anonyma rapporter om hög arbetsbelastning och stress. Inga stödresurser kommunicerade till personal.
+Risk: Utbrändhet och psykisk ohälsa.
+Kategori: Psykosocial
+Sannolikhet: 4
+Allvarlighet: 3
+Prioritet: MEDEL
+Ansvarig: HR-chef
+
+---OBSERVATION 10---
+Plats: IT-serverrum
+Beskrivning: Brandsläckare saknas. Temperaturen periodvis hög, ingen larm installerad.
+Risk: Brandrisk med risk för utrustningsskada och dataförlust.
+Kategori: Brand
+Sannolikhet: 2
+Allvarlighet: 4
+Prioritet: MEDEL
+Ansvarig: IT-chef
