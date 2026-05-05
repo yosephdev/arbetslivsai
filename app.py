@@ -35,7 +35,7 @@ st.markdown("""
     background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
     border-right: 1px solid #334155;
 }
-[data-testid="stSidebar"] * { color: #cbd5e1 !important; }
+[data-testid="stSidebar"] *:not([style]) { color: #cbd5e1 !important; }
 [data-testid="stSidebar"] h1,
 [data-testid="stSidebar"] h2,
 [data-testid="stSidebar"] h3 { color: #f1f5f9 !important; }
@@ -358,7 +358,7 @@ with st.sidebar:
     # Logo image in sidebar
     _logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arbetslivAI.png")
     if os.path.exists(_logo):
-        st.image(_logo, use_container_width=True)
+        st.image(_logo, width='stretch)
     else:
         st.markdown("## 🛡️ ArbetslivAI")
     st.markdown("---")
@@ -368,7 +368,7 @@ with st.sidebar:
         st.markdown(
             '<div style="background:#d1fae5;color:#065f46;border-radius:20px;'
             'padding:6px 16px;font-size:0.82rem;font-weight:700;text-align:center;'
-            'border:2px solid #6ee7b7;">● Ollama aktiv</div>',
+            'border:2px solid #6ee7b7;">Ollama aktiv</div>',
             unsafe_allow_html=True,
         )
     else:
@@ -410,7 +410,7 @@ with st.sidebar:
 import os as _os
 _hero = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "arbetslivAI.png")
 if _os.path.exists(_hero):
-    st.image(_hero, use_container_width=True)
+    st.image(_hero, width='stretch)
 else:
     # Fallback text hero if image is missing
     st.markdown("""
@@ -856,7 +856,7 @@ with tab_chat:
                 unsafe_allow_html=True,
             )
         with col_btn:
-            if st.button("🗑️ Rensa chatt", use_container_width=True):
+            if st.button("🗑️ Rensa chatt", width='stretch'):
                 st.session_state.chat_history = []
                 st.rerun()
 
