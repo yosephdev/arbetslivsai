@@ -358,7 +358,7 @@ with st.sidebar:
     # Logo image in sidebar
     _logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arbetslivAI.png")
     if os.path.exists(_logo):
-        st.image(_logo, width='stretch)
+        st.image(_logo, width='stretch')
     else:
         st.markdown("## 🛡️ ArbetslivAI")
     st.markdown("---")
