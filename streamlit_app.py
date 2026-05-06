@@ -211,7 +211,9 @@ _defaults = {
     "use_example_txt": True,
     "sick_df": None,
     "risk_obs": None,
-    "ai_backend": "Ollama (lokal)",
+    "ai_backend": "🧠 Smart routing",
+    "last_routed_to": "",
+    "last_route_reason": "",
     "openai_key": "",
     "anthropic_key": "",
     "openai_model": "gpt-4o-mini",
@@ -305,12 +307,78 @@ def ask_anthropic(prompt: str) -> str:
         return f"⚠️ Anthropic-fel: {exc}"
 
 
-def ask_ai(prompt: str) -> str:
-    """Dispatcher — routes to whichever backend the user has selected."""
-    backend = st.session_state.get("ai_backend", "Ollama (lokal)")
-    if backend == "OpenAI":
+def _has_anthropic() -> bool:
+    return bool(st.session_state.get("anthropic_key") or st.secrets.get("ANTHROPIC_API_KEY", ""))
+
+def _has_openai() -> bool:
+    return bool(st.session_state.get("openai_key") or st.secrets.get("OPENAI_API_KEY", ""))
+
+
+def smart_route(task_type: str = "analysis") -> tuple:
+    """
+    Pick the best available model for the task.
+    Returns (backend_key, model_override, reason_sv)
+
+    Routing table
+    ─────────────────────────────────────────────────────
+    Analysis  | Ollama up           → Ollama  (Swedish-tuned, lokalt & privat)
+    Analysis  | Ollama ↓ + Claude   → Claude Sonnet 4.6  (bäst resonemang)
+    Analysis  | Ollama ↓ + OpenAI   → GPT-4o  (stark analys)
+    Chat      | Claude key          → Claude Haiku  (snabb & billig)
+    Chat      | OpenAI key          → GPT-4o-mini  (snabb & billig)
+    Chat      | Only Ollama         → Ollama  (fallback)
+    ─────────────────────────────────────────────────────
+    """
+    if task_type == "analysis":
+        if ollama_ok:
+            return ("ollama", None, "Ollama – svensk modell, lokal & privat")
+        elif _has_anthropic():
+            return ("anthropic", "claude-sonnet-4-6", "Claude Sonnet 4.6 – bäst för djupanalys")
+        elif _has_openai():
+            return ("openai", "gpt-4o", "GPT-4o – stark analytisk förmåga")
+        else:
+            return (None, None, "Ingen AI-motor tillgänglig")
+    else:  # chat / quick
+        if _has_anthropic():
+            return ("anthropic", "claude-haiku-4-5-20251001", "Claude Haiku – snabb chatt")
+        elif _has_openai():
+            return ("openai", "gpt-4o-mini", "GPT-4o-mini – snabb & kostnadseffektiv")
+        elif ollama_ok:
+            return ("ollama", None, "Ollama – lokal fallback")
+        else:
+            return (None, None, "Ingen AI-motor tillgänglig")
+
+
+def ask_ai(prompt: str, task_type: str = "analysis") -> str:
+    """Dispatcher — manual mode or smart routing."""
+    backend_setting = st.session_state.get("ai_backend", "Ollama (lokal)")
+
+    if backend_setting == "🧠 Smart routing":
+        backend, model_override, reason = smart_route(task_type)
+        st.session_state.last_routed_to = model_override or (MODEL if backend == "ollama" else backend or "–")
+        st.session_state.last_route_reason = reason
+        if backend is None:
+            return "⚠️ Ingen AI-motor är tillgänglig. Aktivera Ollama eller ange en API-nyckel i sidopanelen."
+        if backend == "anthropic":
+            orig = st.session_state.claude_model
+            st.session_state.claude_model = model_override
+            result = ask_anthropic(prompt)
+            st.session_state.claude_model = orig
+            return result
+        if backend == "openai":
+            orig = st.session_state.openai_model
+            st.session_state.openai_model = model_override
+            result = ask_openai(prompt)
+            st.session_state.openai_model = orig
+            return result
+        return ask_ollama(prompt)
+
+    # Manual mode
+    st.session_state.last_routed_to = ""
+    st.session_state.last_route_reason = ""
+    if backend_setting == "OpenAI":
         return ask_openai(prompt)
-    elif backend == "Anthropic Claude":
+    elif backend_setting == "Anthropic Claude":
         return ask_anthropic(prompt)
     else:
         return ask_ollama(prompt)
@@ -443,16 +511,44 @@ with st.sidebar:
     )
     backend = st.selectbox(
         "Välj AI-motor",
-        ["Ollama (lokal)", "OpenAI", "Anthropic Claude"],
-        index=["Ollama (lokal)", "OpenAI", "Anthropic Claude"].index(
-            st.session_state.ai_backend
+        ["🧠 Smart routing", "Ollama (lokal)", "OpenAI", "Anthropic Claude"],
+        index=["🧠 Smart routing", "Ollama (lokal)", "OpenAI", "Anthropic Claude"].index(
+            st.session_state.ai_backend if st.session_state.ai_backend in ["🧠 Smart routing", "Ollama (lokal)", "OpenAI", "Anthropic Claude"] else "🧠 Smart routing"
         ),
         label_visibility="collapsed",
     )
     st.session_state.ai_backend = backend
 
     # ── Per-backend config ────────────────────────────────────────────────
-    if backend == "Ollama (lokal)":
+    if backend == "🧠 Smart routing":
+        # Show routing table
+        ollama_icon = "🟢" if ollama_ok else "🔴"
+        claude_icon = "🟢" if _has_anthropic() else "⚪"
+        openai_icon = "🟢" if _has_openai() else "⚪"
+        st.markdown(
+            f"<div style='background:#0f2942;border-radius:10px;padding:10px 12px;"
+            f"margin-top:6px;font-size:0.76rem;line-height:1.9;color:#cbd5e1'>"
+            f"{ollama_icon} Ollama&nbsp;&nbsp;<span style='color:#64748b;font-size:0.68rem'>analys (SV)</span><br>"
+            f"{claude_icon} Anthropic&nbsp;&nbsp;<span style='color:#64748b;font-size:0.68rem'>analys + chatt</span><br>"
+            f"{openai_icon} OpenAI&nbsp;&nbsp;<span style='color:#64748b;font-size:0.68rem'>fallback</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+        if not ollama_ok and not _has_anthropic() and not _has_openai():
+            st.markdown(
+                "<div style='color:#f87171;font-size:0.75rem;margin-top:6px'>"
+                "⚠️ Ingen motor aktiv. Välj Ollama eller ange API-nyckel nedan.</div>",
+                unsafe_allow_html=True,
+            )
+        # Still show API key inputs compactly so user can add them
+        with st.expander("➕ Lägg till API-nycklar", expanded=not (_has_anthropic() or _has_openai())):
+            st.markdown("<div style='color:#94a3b8;font-size:0.72rem;margin-bottom:2px'>Anthropic</div>", unsafe_allow_html=True)
+            ant_k = st.text_input("Anthropic", value=st.session_state.anthropic_key, type="password", placeholder="sk-ant-...", label_visibility="collapsed", key="smart_ant")
+            st.session_state.anthropic_key = ant_k
+            st.markdown("<div style='color:#94a3b8;font-size:0.72rem;margin-top:4px;margin-bottom:2px'>OpenAI</div>", unsafe_allow_html=True)
+            oai_k = st.text_input("OpenAI", value=st.session_state.openai_key, type="password", placeholder="sk-...", label_visibility="collapsed", key="smart_oai")
+            st.session_state.openai_key = oai_k
+    elif backend == "Ollama (lokal)":
         if ollama_ok:
             st.markdown(
                 '<div style="background:#d1fae5;color:#065f46;border-radius:10px;'
@@ -808,10 +904,18 @@ with tab_sick:
         else:
             if st.button("🔍 Kör AI-analys", width='content', key="run_sick_ai"):
                 with st.spinner("Analyserar data med AI – kan ta 20–30 sekunder..."):
-                    result = ask_ai(sjukskrivnings_prompt(df))
+                    result = ask_ai(sjukskrivnings_prompt(df), task_type="analysis")
                     st.session_state.analysis_cache[cache_key] = result
                     st.session_state.last_analysis = result
                     st.session_state.last_data_type = "sjukskrivning"
+                    if st.session_state.get('last_routed_to'):
+                        st.markdown(
+                            f'<div style="display:inline-flex;align-items:center;gap:6px;'
+                            f'background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;'
+                            f'padding:4px 12px;font-size:0.76rem;color:#0369a1;margin-bottom:8px">'
+                            f'🧠 <b>Routad till:</b>&nbsp;{st.session_state.last_route_reason}</div>',
+                            unsafe_allow_html=True,
+                        )
                     st.markdown('<div class="ai-box">', unsafe_allow_html=True)
                     st.markdown(result)
                     st.markdown("</div>", unsafe_allow_html=True)
@@ -977,10 +1081,18 @@ with tab_safety:
             else:
                 if st.button("🔍 Kör AI-analys", key="run_safety_ai"):
                     with st.spinner("Analyserar data med AI – kan ta 20–30 sekunder..."):
-                        result = ask_ai(skyddsrond_prompt(obs_df))
+                        result = ask_ai(skyddsrond_prompt(obs_df), task_type="analysis")
                         st.session_state.analysis_cache[cache_key_txt] = result
                         st.session_state.last_analysis = result
                         st.session_state.last_data_type = "skyddsrond"
+                        if st.session_state.get('last_routed_to'):
+                            st.markdown(
+                                f'<div style="display:inline-flex;align-items:center;gap:6px;'
+                                f'background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;'
+                                f'padding:4px 12px;font-size:0.76rem;color:#0369a1;margin-bottom:8px">'
+                                f'🧠 <b>Routad till:</b>&nbsp;{st.session_state.last_route_reason}</div>',
+                                unsafe_allow_html=True,
+                            )
                         st.markdown('<div class="ai-box">', unsafe_allow_html=True)
                         st.markdown(result)
                         st.markdown("</div>", unsafe_allow_html=True)
@@ -1030,7 +1142,16 @@ with tab_chat:
                             st.session_state.chat_history,
                             st.session_state.last_analysis,
                             user_q,
-                        )
+                        ),
+                        task_type="chat",
                     )
+                    if st.session_state.get("last_route_reason"):
+                        st.markdown(
+                            f'<div style="display:inline-flex;align-items:center;gap:6px;'
+                            f'background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;'
+                            f'padding:4px 12px;font-size:0.76rem;color:#0369a1;margin-bottom:8px">'
+                            f'🧠 <b>Routad till:</b>&nbsp;{st.session_state.last_route_reason}</div>',
+                            unsafe_allow_html=True,
+                        )
                     st.markdown(answer)
                     st.session_state.chat_history.append({"q": user_q, "a": answer})
