@@ -25,6 +25,14 @@ try:
 except ImportError:
     ANTHROPIC_AVAILABLE = False
 
+def _get_secret(key: str, default: str = "") -> str:
+    """Safely read a Streamlit secret — returns default when no secrets file exists."""
+    try:
+        return st.secrets.get(key, default)
+    except Exception:
+        return default
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE CONFIG
 # ══════════════════════════════════════════════════════════════════════════════
@@ -265,7 +273,7 @@ def ask_ollama(prompt: str) -> str:
 
 
 def ask_openai(prompt: str) -> str:
-    key = st.session_state.openai_key or st.secrets.get("OPENAI_API_KEY", "")
+    key = st.session_state.openai_key or _get_secret("OPENAI_API_KEY", "")
     if not key:
         return "⚠️ Ingen OpenAI API-nyckel angiven. Ange den i sidopanelen."
     if not OPENAI_AVAILABLE:
@@ -288,7 +296,7 @@ def ask_openai(prompt: str) -> str:
 
 
 def ask_anthropic(prompt: str) -> str:
-    key = st.session_state.anthropic_key or st.secrets.get("ANTHROPIC_API_KEY", "")
+    key = st.session_state.anthropic_key or _get_secret("ANTHROPIC_API_KEY", "")
     if not key:
         return "⚠️ Ingen Anthropic API-nyckel angiven. Ange den i sidopanelen."
     if not ANTHROPIC_AVAILABLE:
@@ -308,10 +316,10 @@ def ask_anthropic(prompt: str) -> str:
 
 
 def _has_anthropic() -> bool:
-    return bool(st.session_state.get("anthropic_key") or st.secrets.get("ANTHROPIC_API_KEY", ""))
+    return bool(st.session_state.get("anthropic_key") or _get_secret("ANTHROPIC_API_KEY", ""))
 
 def _has_openai() -> bool:
-    return bool(st.session_state.get("openai_key") or st.secrets.get("OPENAI_API_KEY", ""))
+    return bool(st.session_state.get("openai_key") or _get_secret("OPENAI_API_KEY", ""))
 
 
 def smart_route(task_type: str = "analysis") -> tuple:
@@ -586,7 +594,7 @@ with st.sidebar:
         )
         oai_key = st.text_input(
             "OpenAI API-nyckel",
-            value=st.session_state.openai_key or st.secrets.get("OPENAI_API_KEY", ""),
+            value=st.session_state.openai_key or _get_secret("OPENAI_API_KEY", ""),
             type="password",
             placeholder="sk-...",
             label_visibility="collapsed",
@@ -617,7 +625,7 @@ with st.sidebar:
         )
         ant_key = st.text_input(
             "Anthropic API-nyckel",
-            value=st.session_state.anthropic_key or st.secrets.get("ANTHROPIC_API_KEY", ""),
+            value=st.session_state.anthropic_key or _get_secret("ANTHROPIC_API_KEY", ""),
             type="password",
             placeholder="sk-ant-...",
             label_visibility="collapsed",
@@ -1154,4 +1162,5 @@ with tab_chat:
                             unsafe_allow_html=True,
                         )
                     st.markdown(answer)
-                    st.session_state.chat_history.append({"q": user_q, "a": answer})
+            chat_history.append({"role": "user", "content": user_q})
+            chat_history.append({"role": "assistant", "content": answer})
