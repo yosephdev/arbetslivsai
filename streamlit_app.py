@@ -207,8 +207,8 @@ _defaults = {
     "last_data_type": None,
     "analysis_cache": {},
     "chat_history": [],
-    "use_example_csv": False,
-    "use_example_txt": False,
+    "use_example_csv": True,
+    "use_example_txt": True,
     "sick_df": None,
     "risk_obs": None,
     "ai_backend": "Ollama (lokal)",
@@ -430,7 +430,7 @@ with st.sidebar:
     # Logo
     _logo = os.path.join(_APP_DIR, "arbetslivAI.png")
     if os.path.exists(_logo):
-        st.image(_logo, width='stretch')
+        st.image(_logo, use_container_width=True)
     else:
         st.markdown("## 🛡️ ArbetslivAI")
     st.markdown("---")
@@ -496,12 +496,14 @@ with st.sidebar:
             label_visibility="collapsed",
         )
         st.session_state.openai_key = oai_key
+        st.markdown("<div style='color:#94a3b8;font-size:0.72rem;margin-top:6px;margin-bottom:2px'>Modell</div>", unsafe_allow_html=True)
         oai_model = st.selectbox(
             "Modell",
             ["gpt-4o-mini", "gpt-4o", "gpt-4-turbo", "gpt-3.5-turbo"],
             index=["gpt-4o-mini", "gpt-4o", "gpt-4-turbo", "gpt-3.5-turbo"].index(
                 st.session_state.openai_model
             ),
+            label_visibility="collapsed",
         )
         st.session_state.openai_model = oai_model
         if oai_key:
@@ -525,12 +527,14 @@ with st.sidebar:
             label_visibility="collapsed",
         )
         st.session_state.anthropic_key = ant_key
+        st.markdown("<div style='color:#94a3b8;font-size:0.72rem;margin-top:6px;margin-bottom:2px'>Modell</div>", unsafe_allow_html=True)
         claude_model = st.selectbox(
             "Modell",
             ["claude-haiku-4-5-20251001", "claude-sonnet-4-6", "claude-opus-4-6"],
             index=["claude-haiku-4-5-20251001", "claude-sonnet-4-6", "claude-opus-4-6"].index(
                 st.session_state.claude_model
             ),
+            label_visibility="collapsed",
         )
         st.session_state.claude_model = claude_model
         if ant_key:
@@ -556,7 +560,7 @@ with st.sidebar:
 # ══════════════════════════════════════════════════════════════════════════════
 _hero = os.path.join(_APP_DIR, "arbetslivAI.png")
 if os.path.exists(_hero):
-    st.image(_hero, width='stretch')
+    st.image(_hero, use_container_width=True)
 else:
     # Fallback text hero if image is missing
     st.markdown("""
